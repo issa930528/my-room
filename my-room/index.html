@@ -1,0 +1,1589 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>a little space called mine</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body, html { 
+            width: 100%; 
+            height: 100%; 
+            overflow: hidden; 
+            background-color: #30150E; 
+            font-family: "Palatino", "Palatino Linotype", "Book Antiqua", serif;
+            font-style: italic;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #room-wrapper {
+            position: relative;
+            width: 100vw;
+            height: 56.25vw;
+            max-height: 100vh;
+            max-width: 177.78vh;
+        }
+
+        #room-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 1920px;
+            height: 1080px;
+            transform-origin: top left;
+        }
+
+        .room-bg {
+            position: absolute;
+            top: 0; left: 0;
+            width: 1920px; height: 1080px;
+            z-index: 1;
+        }
+
+        .hotspot {
+            position: absolute;
+            z-index: 10;
+            cursor: pointer;
+            background: transparent; 
+        }
+
+        /* 門口 Landing Page */
+        #landing-page {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: #F0EFE2;
+            display: flex;
+            flex-direction: row;
+            justify-content: center;
+            align-items: center;
+            gap: clamp(10px, 2vw, 28px);
+            padding: 16px;
+            overflow: hidden;
+            z-index: 1000;
+            transition: opacity 1s ease;
+        }
+        #door-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            flex: 0 1 auto;
+            min-width: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        #door-btn img {
+            width: clamp(140px, 28vw, 420px);
+            max-width: 100%;
+            max-height: 75vh;
+            height: auto;
+            object-fit: contain;
+            transition: transform 0.8s ease;
+            display: block;
+        }
+        #door-btn:hover img { transform: scale(1.02); }
+        .door-side-text {
+            flex: 0 1 auto;
+            min-width: 0;
+            font-size: clamp(13px, 1.8vw, 24px);
+            letter-spacing: 0.5px;
+            color: #30150E;
+            opacity: 0.9;
+            pointer-events: none;
+            text-align: center;
+        }
+
+        /* ================= 彈窗通用的黑色半透明背景 ================= */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(20, 10, 5, 0.85);
+            display: none; justify-content: center; align-items: center;
+            z-index: 2000;
+        }
+
+        /* 右上角 X 關閉按鈕通用樣式 */
+        .close-modal {
+            position: fixed; top: 30px; right: 40px;
+            background: none; border: none;
+            font-size: 36px; cursor: pointer;
+            color: #F3A0AA;
+            z-index: 2100;
+            font-family: "Palatino", "Palatino Linotype", serif;
+            font-style: italic;
+            transition: transform 0.2s;
+        }
+        .close-modal:hover {
+            transform: scale(1.1);
+        }
+
+        /* ================= About Me 書桌 Zoom-in 與物件彈窗 ================= */
+        .desk-zoom-container {
+            position: relative;
+            aspect-ratio: 16 / 9;
+            width: min(92vw, 1600px, calc(88vh * (16 / 9)));
+            container-type: inline-size;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .desk-zoom-img {
+            width: 100%;
+            height: 100%;
+            object-fit: fill;
+            display: block;
+            pointer-events: none;
+            box-shadow: 20px 20px 45px rgba(0,0,0,0.75);
+            border-radius: 4px;
+        }
+
+        /* 書桌上 5 個物件 Hotspots */
+        .desk-hotspot {
+            position: absolute;
+            z-index: 15;
+            cursor: pointer;
+            background: transparent;
+            border: transparent;
+            border-radius: 8px;
+            transition: background 0.2s;
+        }
+        .desk-hotspot:hover {
+            background: transparent;
+        }
+        .desk-hotspot.desk-1 { /* mug & pill */
+            top: 60%;
+            left: 58%;
+            width: 16%;
+            height: 20%;
+        }
+        .desk-hotspot.desk-2 { /* tablet */
+            top: 36%;
+            left: 39%;
+            width: 23%;
+            height: 28%;
+        }
+        .desk-hotspot.desk-3 { /* earphone */
+            top: 60%;
+            left: 26%;
+            width: 10%;
+            height: 18%;
+        }
+        .desk-hotspot.desk-4 { /* passport */
+            top: 22%;
+            left: 61%;
+            width: 12%;
+            height: 18%;
+        }
+        .desk-hotspot.desk-5 { /* letter */
+            top: 20%;
+            left: 28%;
+            width: 13%;
+            height: 24%;
+        }
+
+        /* 左右雙欄物件內容視窗 */
+        .item-detail-box {
+            position: relative;
+            width: min(90vw, 1080px);
+            max-height: 85vh;
+            overflow-y: auto;
+            background: #F4F1EA;
+            color: #30150E;
+            padding: 40px 44px;
+            border-radius: 6px;
+            box-shadow: 20px 20px 50px rgba(0,0,0,0.75);
+            display: flex;
+            align-items: flex-start;
+            gap: 36px;
+        }
+
+        .item-left-visual {
+            flex: 0 0 32%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding-top: 8px;
+        }
+
+        .item-left-visual img {
+            max-width: 100%;
+            max-height: 48vh;
+            object-fit: contain;
+            filter: drop-shadow(10px 14px 24px rgba(48, 21, 14, 0.25));
+        }
+
+        .item-right-content {
+            flex: 1;
+            min-width: 240px;
+        }
+
+        .item-detail-title {
+            font-size: 30px;
+            margin-bottom: 18px;
+            border-bottom: 1px solid rgba(48, 21, 14, 0.2);
+            padding-bottom: 10px;
+        }
+
+        .item-detail-body {
+            font-size: 19px;
+            line-height: 1.82;
+            color: #4a2c2a;
+        }
+
+        .item-detail-body p {
+            margin-bottom: 16px;
+        }
+
+        .passport-list {
+            list-style: none;
+            margin-top: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .passport-list li {
+            font-size: 18.5px;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 768px) {
+            .item-detail-box {
+                flex-direction: column;
+                align-items: center;
+                padding: 28px 24px;
+                gap: 20px;
+            }
+            .item-left-visual {
+                flex: none;
+                width: 100%;
+                padding-top: 0;
+            }
+            .item-left-visual img {
+                max-height: 22vh;
+            }
+            .item-right-content {
+                width: 100%;
+                min-width: 0;
+            }
+        }
+
+        /* 階段一：訪客簿封面特寫彈窗 */
+        #coverModal .cover-container {
+            position: relative;
+            cursor: pointer;
+            text-align: center;
+        }
+        #coverModal img {
+            max-width: 80vw;
+            max-height: 80vh;
+            box-shadow: 20px 20px 40px rgba(0,0,0,0.6);
+            border-radius: 4px;
+        }
+        .click-hint {
+            position: absolute;
+            bottom: -35px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #F4F1EA;
+            font-size: 18px;
+            letter-spacing: 1px;
+            opacity: 0.8;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        /* 階段二：筆記本打開後的雙頁容器 (鎖定比例，隨螢幕等比例縮放) */
+        #notebookModal .notebook-container {
+            position: relative;
+            aspect-ratio: 1400 / 800;
+            width: min(92vw, 1400px, calc(88vh * (1400 / 800)));
+            container-type: inline-size;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* 筆記本底圖完全貼齊容器 */
+        .notebook-bg-img {
+            width: 100%;
+            height: 100%;
+            object-fit: fill;
+            display: block;
+            pointer-events: none;
+            filter: drop-shadow(20px 20px 40px rgba(0,0,0,0.7));
+        }
+
+        /* 左頁資訊點擊區 */
+        .notebook-left-area {
+            position: absolute;
+            top: 20%;
+            left: 25%;
+            width: 23%;
+            height: 34%;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            padding: 1.8cqw;
+            font-family: "Palatino", "Palatino Linotype", serif;
+            font-style: italic;
+        }
+
+        .notebook-left-area p {
+            font-size: 2cqw;
+            color: #30150E;
+            line-height: 1.3;
+            margin-bottom: 1cqw;
+        }
+
+        .copy-link {
+            display: inline-block;
+            color: #8c3b3b;
+            font-weight: bold;
+            cursor: pointer;
+            padding: 0.2cqw 0.5cqw;
+            background: rgba(140, 59, 59, 0.1);
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+        .copy-link:hover {
+            background: #8c3b3b;
+            color: #fff;
+        }
+
+        /* 右頁訪客留言打字區 */
+        .notebook-right-area {
+            position: absolute;
+            top: 29%;
+            right: 25%;
+            width: 25%;
+            height: 36%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 1.5cqw;
+            font-family: "Palatino", "Palatino Linotype", serif;
+            font-style: italic;
+        }
+
+        #guestbookForm {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .guest-textarea {
+            width: 100%;
+            height: 75%;
+            background: transparent;
+            border: none;
+            resize: none;
+            font-size: 2cqw;
+            font-family: inherit;
+            font-style: italic;
+            color: #30150E;
+            line-height: 1.4;
+            outline: none;
+        }
+
+        /* 送出留言按鈕 */
+        .submit-btn {
+            align-self: flex-end;
+            background: #30150E;
+            color: #F4F1EA;
+            border: none;
+            padding: 0.5cqw 1.4cqw;
+            font-size: 1.1cqw;
+            font-family: "Palatino", "Palatino Linotype", serif;
+            font-style: italic;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+        .submit-btn:hover {
+            background: #612c22;
+        }
+
+        /* ================= Blog 雜誌 Zoom-in 與內容彈窗 ================= */
+        .magazines-zoom-container {
+            position: relative;
+            aspect-ratio: 16 / 9;
+            width: min(92vw, 1600px, calc(88vh * (16 / 9)));
+            container-type: inline-size;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .magazines-zoom-img {
+            width: 100%;
+            height: 100%;
+            object-fit: fill;
+            display: block;
+            pointer-events: none;
+            box-shadow: 20px 20px 45px rgba(0,0,0,0.75);
+            border-radius: 4px;
+        }
+
+        /* 三本雜誌各自的 Hotspot */
+        .mag-hotspot {
+            position: absolute;
+            z-index: 15;
+            cursor: pointer;
+            background: transparent;
+        }
+        .mag-hotspot.mag-1 { /* overthinking */
+            top: 15%;
+            left: 10%;
+            width: 22%;
+            height: 70%;
+        }
+        .mag-hotspot.mag-2 { /* disastering */
+            top: 15%;
+            left: 39%;
+            width: 22%;
+            height: 70%;
+        }
+        .mag-hotspot.mag-3 { /* wanna know you */
+            top: 15%;
+            left: 68%;
+            width: 22%;
+            height: 70%;
+        }
+
+        /* 單本雜誌內容視窗（往下滑閱讀） */
+        .magazine-detail-box {
+            position: relative;
+            width: min(82vw, 960px);
+            max-height: 82vh;
+            overflow-y: auto;
+            background: #F4F1EA;
+            color: #30150E;
+            padding: 48px 56px;
+            border-radius: 6px;
+            box-shadow: 20px 20px 50px rgba(0,0,0,0.75);
+        }
+
+        .magazine-detail-title {
+            font-size: 32px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid rgba(48, 21, 14, 0.2);
+            padding-bottom: 12px;
+        }
+
+        .magazine-detail-body {
+            font-size: 19px;
+            line-height: 1.85;
+            color: #4a2c2a;
+        }
+
+        .magazine-detail-body p {
+            margin-bottom: 18px;
+        }
+
+        /* disastering 簡答關卡與答錯視窗樣式 */
+        .dis-quiz-input {
+            width: 100%;
+            max-width: 520px;
+            padding: 10px 14px;
+            margin-top: 8px;
+            font-size: 20px;
+            font-family: "Palatino", "Palatino Linotype", serif;
+            font-style: italic;
+            color: #30150E;
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid #30150E;
+            outline: none;
+            display: block;
+        }
+
+        .dis-submit-btn {
+            margin-top: 24px;
+            background: #30150E;
+            color: #F4F1EA;
+            border: none;
+            padding: 10px 26px;
+            font-size: 18px;
+            font-family: "Palatino", "Palatino Linotype", serif;
+            font-style: italic;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+
+        .dis-submit-btn:hover {
+            background: #612c22;
+        }
+
+        .dis-wrong-box {
+            position: relative;
+            width: min(76vw, 580px);
+            background: #F4F1EA;
+            color: #30150E;
+            padding: 44px 48px;
+            border-radius: 6px;
+            box-shadow: 20px 20px 50px rgba(0,0,0,0.8);
+            text-align: center;
+        }
+
+        .dis-wrong-text {
+            font-size: 24px;
+            color: #30150E;
+            margin-bottom: 26px;
+        }
+
+        .dis-retry-btn {
+            background: #30150E;
+            color: #F4F1EA;
+            border: none;
+            padding: 9px 24px;
+            font-size: 17px;
+            font-family: "Palatino", "Palatino Linotype", serif;
+            font-style: italic;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+
+        .dis-retry-btn:hover {
+            background: #612c22;
+        }
+
+        /* overthinking & disastering 目錄與章節閱讀樣式 */
+        .ot-index-list {
+            list-style: none;
+            margin-top: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .ot-index-item {
+            font-size: 22px;
+            color: #30150E;
+            cursor: pointer;
+            padding: 8px 12px;
+            border-bottom: 1px dashed rgba(48, 21, 14, 0.22);
+            transition: color 0.2s, transform 0.2s;
+        }
+
+        .ot-index-item:hover {
+            color: #8c3b3b;
+            transform: translateX(6px);
+        }
+
+        .ot-chapter-heading {
+            font-size: 26px;
+            color: #30150E;
+            margin-bottom: 20px;
+        }
+
+        .ot-pull-quote {
+            margin: 24px 0 8px;
+            padding-left: 16px;
+            border-left: 3px solid #8c3b3b;
+            color: #8c3b3b;
+            font-size: 20px;
+        }
+
+        .ot-article-footer {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 28px;
+            padding-top: 16px;
+            border-top: 1px solid rgba(48, 21, 14, 0.15);
+        }
+
+        .ot-next-chapter-btn {
+            background: #30150E;
+            color: #F4F1EA;
+            border: none;
+            padding: 10px 24px;
+            font-size: 18px;
+            font-family: "Palatino", "Palatino Linotype", serif;
+            font-style: italic;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+
+        .ot-next-chapter-btn:hover {
+            background: #612c22;
+        }
+
+        /* wanna know you 互動樣式 */
+        .wky-next-btn {
+            margin-top: 28px;
+            background: #30150E;
+            color: #F4F1EA;
+            border: none;
+            padding: 10px 26px;
+            font-size: 18px;
+            font-family: "Palatino", "Palatino Linotype", serif;
+            font-style: italic;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+        .wky-next-btn:hover {
+            background: #612c22;
+        }
+
+        .wky-prompt {
+            font-size: 22px;
+            color: #30150E;
+            margin-bottom: 18px;
+        }
+
+        .wky-number-input {
+            width: 180px;
+            max-width: 100%;
+            padding: 10px 14px;
+            font-size: 20px;
+            font-family: "Palatino", "Palatino Linotype", serif;
+            font-style: italic;
+            color: #30150E;
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid #30150E;
+            outline: none;
+            margin-bottom: 24px;
+        }
+
+        .wky-question-display {
+            min-height: 76px;
+            font-size: 23px;
+            line-height: 1.65;
+            color: #30150E;
+        }
+
+        .wky-question-number {
+            color: #8c3b3b;
+            font-weight: bold;
+            margin-right: 8px;
+        }
+
+        .wky-hint-text {
+            font-size: 17px;
+            color: #7a5c58;
+        }
+
+        /* 複製成功提示 (Toast) */
+        #toast {
+            position: fixed;
+            bottom: 40px; left: 50%;
+            transform: translateX(-50%);
+            background: #30150E; color: #F4F1EA;
+            padding: 10px 20px; border-radius: 20px;
+            font-size: 16px; opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+            z-index: 3000;
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="door-sound" src="audio/door-open.mp3" preload="auto"></audio>
+    <audio id="page-flip-sound" src="audio/page-flip.mp3" preload="auto"></audio>
+    <audio id="click-sound" src="audio/click.mp3" preload="auto"></audio>
+
+    <div id="toast">copied!</div>
+
+    <!-- 1. Landing Page: 門口 -->
+    <div id="landing-page">
+        <span class="door-side-text">a little space</span>
+        <button id="door-btn" onclick="enterRoom()">
+            <img src="images/door.png" alt="Door">
+        </button>
+        <span class="door-side-text">called mine</span>
+    </div>
+
+    <!-- 2. 房間全景舞台外框 -->
+    <div id="room-wrapper">
+        <div id="room-container">
+            <img src="images/bg.jpg" class="room-bg" alt="Room Background">
+
+            <!-- 熱區 1: 書桌 (點擊播放 click 音效並 zoom in 顯示 desk-focus.png) -->
+            <div class="hotspot" style="top: 250px; left: 180px; width: 700px; height: 600px;" onclick="openAboutMe()" title="About Me"></div>
+
+            <!-- 熱區 2: 書架 (點擊播放 click 音效並 zoom in 顯示三本雜誌) -->
+            <div class="hotspot" style="top: 150px; left: 980px; width: 450px; height: 200px;" onclick="openBlogZoom()" title="Blog"></div>
+
+            <!-- 熱區 3: 茶几訪客簿 (點擊播放 click 音效) -->
+            <div class="hotspot" style="top: 700px; left: 1350px; width: 200px; height: 180px;" onclick="openGuestbookCover()" title="Guestbook"></div>
+        </div>
+    </div>
+
+    <!-- About Me 階段一：書桌 Zoom-in 畫面 (右上角 X 回到房間全景) -->
+    <div class="modal-overlay" id="deskZoomModal" onclick="closeAllModals(event)">
+        <button class="close-modal" onclick="closeAllModals(event)">✕</button>
+
+        <div class="desk-zoom-container" onclick="event.stopPropagation()">
+            <img src="images/desk-focus.png" class="desk-zoom-img" alt="Desk Focus">
+
+            <!-- Hotspot 1: mug & pill -->
+            <div class="desk-hotspot desk-1" onclick="openDeskItemDetail(event, 'mug')" title="mug & pill"></div>
+
+            <!-- Hotspot 2: tablet -->
+            <div class="desk-hotspot desk-2" onclick="openDeskItemDetail(event, 'tablet')" title="tablet"></div>
+
+            <!-- Hotspot 3: earphone -->
+            <div class="desk-hotspot desk-3" onclick="openDeskItemDetail(event, 'earphone')" title="earphone"></div>
+
+            <!-- Hotspot 4: passport -->
+            <div class="desk-hotspot desk-4" onclick="openDeskItemDetail(event, 'passport')" title="passport"></div>
+
+            <!-- Hotspot 5: letter -->
+            <div class="desk-hotspot desk-5" onclick="openDeskItemDetail(event, 'letter')" title="letter"></div>
+        </div>
+    </div>
+
+    <!-- About Me 階段二：單一物件內容畫面（左圖右文，右上角 X 退回書桌 zoom-in 畫面） -->
+    <div class="modal-overlay" id="deskItemDetailModal" onclick="backToDeskZoom(event)">
+        <button class="close-modal" onclick="backToDeskZoom(event)">✕</button>
+
+        <div class="item-detail-box" id="deskItemDetailBox" onclick="event.stopPropagation()">
+            <div class="item-left-visual">
+                <img id="deskItemImage" src="" alt="">
+            </div>
+            <div class="item-right-content">
+                <h2 class="item-detail-title" id="deskItemTitle"></h2>
+                <div class="item-detail-body" id="deskItemBody"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 階段一：Guestbook 封面特寫彈窗 -->
+    <div class="modal-overlay" id="coverModal" onclick="closeAllModals(event)">
+        <button class="close-modal" onclick="closeAllModals(event)">✕</button>
+        <div class="cover-container" onclick="openNotebookOpen(event)">
+            <img src="images/guest-book.png" alt="Guestbook Cover">
+            <div class="click-hint">A message from you, perhaps?</div>
+        </div>
+    </div>
+
+    <!-- 階段二：筆記本打開後的雙頁彈窗 -->
+    <div class="modal-overlay" id="notebookModal" onclick="closeAllModals(event)">
+        <!-- 右上角 X 關閉按鈕，點擊後回到房間全景 -->
+        <button class="close-modal" onclick="closeAllModals(event)">✕</button>
+
+        <div class="notebook-container" onclick="event.stopPropagation()">
+            <!-- 筆記本底圖 -->
+            <img src="images/page.png" class="notebook-bg-img" alt="Open Notebook">
+            
+            <!-- 左頁：個人資訊 -->
+            <div class="notebook-left-area">
+                <p>So this is me. <br>Of course, I always prefer a physical letter xxx</p>
+                <p style="margin-top: 0.8cqw;">
+                    <strong>Instagram:</strong> <span class="copy-link" onclick="copyText('_61.9inch')">_61.9inch</span>
+                </p>
+                <p style="margin-top: 0.8cqw;">
+                    <strong>Email:</strong> <span class="copy-link" onclick="copyText('issa930528@gmail.com')">issa930528@gmail.com</span>
+                </p>
+            </div>
+
+            <!-- 右頁：訪客留言打字區 (已串接 Formspree) -->
+            <div class="notebook-right-area">
+                <form id="guestbookForm" action="https://formspree.io/f/myewdywr" method="POST" onsubmit="handleFormSubmit(event)">
+                    <textarea name="message" class="guest-textarea" placeholder="Starts here..." required></textarea>
+                    <button type="submit" class="submit-btn">send</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Blog 階段一：三本雜誌 Zoom-in 畫面 (右上角 X 回到房間全景) -->
+    <div class="modal-overlay" id="blogZoomModal" onclick="closeAllModals(event)">
+        <button class="close-modal" onclick="closeAllModals(event)">✕</button>
+
+        <div class="magazines-zoom-container" onclick="event.stopPropagation()">
+            <img src="images/magazines.png" class="magazines-zoom-img" alt="Magazines">
+
+            <!-- Magazine 1: overthinking -->
+            <div class="mag-hotspot mag-1" onclick="openMagazineDetail(event, 'overthinking')" title="overthinking"></div>
+
+            <!-- Magazine 2: disastering -->
+            <div class="mag-hotspot mag-2" onclick="openMagazineDetail(event, 'disastering')" title="disastering"></div>
+
+            <!-- Magazine 3: wanna know you -->
+            <div class="mag-hotspot mag-3" onclick="openMagazineDetail(event, 'wanna know you')" title="wanna know you"></div>
+        </div>
+    </div>
+
+    <!-- Blog 階段二：單本雜誌內容畫面 (右上角 X 退回三本雜誌 zoom-in 畫面) -->
+    <div class="modal-overlay" id="magazineDetailModal" onclick="backToBlogZoom(event)">
+        <button class="close-modal" onclick="backToBlogZoom(event)">✕</button>
+
+        <div class="magazine-detail-box" id="magazineDetailBox" onclick="event.stopPropagation()">
+            <h2 class="magazine-detail-title" id="magazineTitle"></h2>
+            <div class="magazine-detail-body" id="magazineBody"></div>
+        </div>
+    </div>
+
+    <!-- disastering 答錯提示視窗 (右上角 X 退回三本雜誌 zoom-in 畫面) -->
+    <div class="modal-overlay" id="disasterWrongModal" onclick="backToBlogZoom(event)">
+        <button class="close-modal" onclick="backToBlogZoom(event)">✕</button>
+
+        <div class="dis-wrong-box" onclick="event.stopPropagation()">
+            <p class="dis-wrong-text">oops, guess you'll never know</p>
+            <button type="button" class="dis-retry-btn" onclick="retryDisasterQuiz(event)">try again</button>
+        </div>
+    </div>
+
+    <script>
+        const wrapper = document.getElementById('room-wrapper');
+        const container = document.getElementById('room-container');
+        const landingPage = document.getElementById('landing-page');
+        const doorSound = document.getElementById('door-sound');
+        const pageFlipSound = document.getElementById('page-flip-sound');
+        const clickSound = document.getElementById('click-sound');
+        const deskZoomModal = document.getElementById('deskZoomModal');
+        const deskItemDetailModal = document.getElementById('deskItemDetailModal');
+        const deskItemDetailBox = document.getElementById('deskItemDetailBox');
+        const deskItemImage = document.getElementById('deskItemImage');
+        const deskItemTitle = document.getElementById('deskItemTitle');
+        const deskItemBody = document.getElementById('deskItemBody');
+        const coverModal = document.getElementById('coverModal');
+        const notebookModal = document.getElementById('notebookModal');
+        const blogZoomModal = document.getElementById('blogZoomModal');
+        const magazineDetailModal = document.getElementById('magazineDetailModal');
+        const disasterWrongModal = document.getElementById('disasterWrongModal');
+        const magazineDetailBox = document.getElementById('magazineDetailBox');
+        const magazineTitle = document.getElementById('magazineTitle');
+        const magazineBody = document.getElementById('magazineBody');
+        const toast = document.getElementById('toast');
+
+        // 預先強制載入音檔，避免首次點擊延遲
+        [doorSound, pageFlipSound, clickSound].forEach(audio => {
+            audio.load();
+        });
+
+        // 立即觸發音效播放，不經過延遲或阻塞
+        function playInstant(audioEl) {
+            if (!audioEl) return;
+            audioEl.pause();
+            audioEl.currentTime = 0;
+            const playPromise = audioEl.play();
+            if (playPromise !== undefined) {
+                playPromise.catch(e => console.log("Audio play error:", e));
+            }
+        }
+
+        // 書桌 5 個物件資料
+        const deskItemsData = {
+            mug: {
+                title: 'mug & pill',
+                image: 'images/mug.png',
+                content: `I don't drink coffee. It's water inside.
+
+I was diagnosed to have Chronic Urticaria, which is a common skin disorder. Symptoms are temporary, itchy, raised bumps that usually clear up in a few hours. It happens when my body or the enviornment I'm in changes temperature rapidly. Oh, and I could die if my trachea gets swallowen in severe conditons. So I have to take this pill everyday to control this.`
+            },
+            tablet: {
+                title: 'tablet',
+                image: 'images/tablet.png',
+                content: `Y'all know I love watching movie, my all time favorite is Coraline (2009), Perfect Blue (1997) and Before Sunrise (1995). My favorite director is Satoshi Kon.`
+            },
+            earphone: {
+                title: 'earphone',
+                image: 'images/earphone.png',
+                content: `I listen to all genres of music, I don't think I have an all time favorite, when I like a song, I will put it on loop till I'm sick of it.`
+            },
+            passport: {
+                title: 'passport',
+                image: 'images/passport.png',
+                intro: "These are the places I've been.",
+                places: [
+                    'Karuizawa, Japan.',
+                    'Kyushu, Japan.',
+                    'Seoul, Korea.',
+                    'Phú Quốc, Vietnam.',
+                    'Sicily, Italy. (I must visit here again)',
+                    'Rome and some parts of southern Italy.',
+                    'Osaka, Japan.',
+                    'Kyoto, Japan.',
+                    'Istanbul and some other cities in Turkey.',
+                    'London, the UK.'
+                ]
+            },
+            letter: {
+                title: 'letter',
+                image: 'images/letter.png',
+                content: `I think this is my favorite way to express love.In this limited lifetime, I spare a few minutes thinking about you, and just you, letting the time we spent together occupied my brain, and pour my heart out onto that paper, then hand it to you, hoping you'd realizes what you mean to me. Isn't it romantic?`
+            }
+        };
+
+        // overthinking 章節資料（之後要新增章節，直接在陣列尾端加入 { title: '...', content: '...' } 即可）
+        const overthinkingChapters = [
+            {
+                title: 'Introduction',
+                content: `You guys probably be wondering why a 20 something girl write, not that I’m more experienced or smarter, but just because I think there got to be people like me.
+
+People who think a lot, people who observe a lot, people who crave a lot.
+
+And along the way, we sometimes question ourselves, “Am I overthinking or is it really that deep?” I still don’t know the answer, maybe there is no such answer, but I know, we all have these moments.
+
+I first watched Sex And The City when I was 19, I remembered watching it days and nights, laughed and cried, and that iconic line “I couldn’t help but wonder…” has burned in my brain.
+
+Carrie Bradshaw’s monologue is the soul of the show, just like our monologues are the soul of our lives, cause that represent the ways we view this world, the ways we experience things, the ways we are ourselves.
+
+So here I am, typing on my lap top like her, still wondering, still haven’t figured everything out, still have a lot awaiting for me to wonder, and I believe I am not alone here. Would you like to join the journey, and see if we can all feel a sense of comfort knowing that “I am not the only one” ?`
+            },
+            {
+                title: 'The Waiting Room',
+                content: `Every mundane things back home is torturing me. School, internship, essays, commute, even thinking about what to have for dinner makes those two trips feel just like a vivid dream or my illusion.
+
+I can feel that I was losing that spark slowly, it’s not that I need to always be on a trip, always exploring, always somewhere new, but always somewhere real, somewhere I am me.
+
+Unfortunately, there’s nothing I can do but to keep myself floating on the surface, not to be washed away.
+
+I often feel nostalgia, every thing about Italy, Instagram reels, songs, similar perfume I’ve smelled, all send me back to when I was fully me.
+
+Every little prompt of Italy makes me feel a bit lighter before life drags me back down.
+
+I kept on going back to those photos and revisiting those memories, like an old man sinking in the stories of his prime, when there’s nothing left but memory to make it feel real.
+
+But maybe that’s not quite it.
+
+These trips leave something ineffable behind, something that doesn’t fade but quietly aches when remembered, the ache of having lived something real that can’t be repeated.
+
+It hurts a little, not because it’s gone, but because it can never be lived again in the same way.
+
+> What’s something so good that hurts?`
+            },
+            {
+                title: 'Homesick',
+                content: `I’ ve successfully got the chance to apply for the holiday visa for New Zealand, but I'm so stressed.
+
+This makes me view my everyday life so differently because i knew in a few months, all the thing that I'm so used to so familiar with will have to be pushed aside.
+
+The language, the route to work, public transportation, idioms, unspoken social rules, weather, people, safety net, streets, job, food house.
+
+Everything.
+
+Everything I used to know will be something I have to learn again, Days here are counting down. I feel like I'm already missing this. This makes me cherish the time I have left here. But I know I have to do this, in order to know myself, to know what I'm capable of, to know how big this world is, and how small I am.
+
+I going to love this experience, and I'm going to miss home.
+
+> What are you already missing, even though it hasn't left yet?`
+            },
+            {
+                title: 'It Was Here All Along',
+                content: `I realized this after getting a job as a waitress in a pretty busy restaurant.
+
+It's just like staying in a hostel, people are different ages, different schools, different reasons to be here. And I always start a conversation by asking a simple question.
+
+But it's not quite like hostel too, people here have one goal, to make money, people there in the hostel have tens of, thousands of goals to be there, to experience, to work, to visit.
+
+The reason I connect the two is because how the conversations go after I pop the first question.
+
+”Are you studying or working?’
+”I just graduated”
+”Same! Have you planned anything yet?”
+
+From favorite color to what you’d do if you have no financial concerns, from past experiences to future expectations, from who we seems to be to who we really are.
+
+We are all different, but we can always find something in common.
+
+We don’t know each other at all before that, but we see a little bit of them and ourselves after.
+
+The same interest, the same taste, the same perspective.
+
+So we shared some laughs, some thoughts, some sweet moments.
+
+Then it hit me in a random Tuesday afternoon, mid-laughing at something a colleague said.
+
+Maybe that's what I am looking for after experiencing those two solo trips, I was craving to recreate the spark that I felt when I made connections.
+
+I used to think that spark can only be born under that particular situation.
+
+But now that I found it, in the everyday life I once so wanted to escape.
+
+> What have you found at somewhere you never thought you would?`
+            }
+        ];
+
+        // disastering 章節資料（之後要新增章節，直接在陣列尾端加入 { title: '...', content: '...' } 即可）
+        const disasteringChapters = [
+            {
+                title: 'How do you know you love yourself?',
+                content: `I'm now 21 years old, almost 22, just one month away from graduation.
+
+Cause i'm going on a multi-country trip, I started looking for part and jobs to save some money. I found a summer camp job, that is looking for someone exactly like me: major related to sports, college student, better have some certificates for emergency situations.
+
+I'm even experienced, and the time period fits perfectly. So of course, I applied for it, and of course, they want to interview me.
+
+One of my friend asked if I really want to go to this minimum wage job, full of annoying kids I hate. I say I needed the stable income for summer but I would absolutely ask for a raise during the interview.
+
+She asked why so I explained how perfectly fit and even overqualified of me to do the job, they'll be stupid not to hire me.
+
+Then this hits me, when we think that we are good enough we will bravely require stuff cause we think that's what we 'deserve'.
+
+I hope I can keep on thinking that I'm deserving of what I want, and not afraid to ask for it.
+
+And that, is how I know I love myself, because I know what I deserve.`
+            },
+            {
+                title: 'How to live in the present?',
+                content: `When I was in Sicily, the last day I stayed on Spiaggia di Isola Bella, for a whole afternoon (got super tanned).
+
+That's the first time I realized that I'm living at the exact moment.
+
+I let my brain go quiet. The only thing that was talking as my sensation.
+
+I felt the breeze of the wind. The gentle pats of the waves, the stinging of my skin because of the sun that was so hot, the salty taste in my mouth, and the foreign language that surrounded me.
+
+I stopped taking things around me as a source to be thought, but an experience to be felt.
+
+I recommend anyone that feels anxious every day to try to be in present by feeling through your senses, not interpret through your brain.
+
+And I hope that I can do that too, not just when I'm anxious or in a beautiful european city with warm weather, but every day, every moment.
+
+Because you leave every day, not just when it's good.`
+            },
+            {
+                title: 'Let go.',
+                content: `She was in the toxic relationship, and of course, I wanna talk her out of it. But I failed.
+
+So I stopped it, not because I don't love her anymore, but because I have to learn to respect that this is her life, and she meant to experience this.
+
+And I have to learn that in order for her to grow, I have to have faith in her, and need to trust that she herself have the ability to be responsible for what she chose and the strength to get out by herself.
+
+This also teaches me to believe in people and also look into myself: "Why am I doing this? What am I afraid of?"
+
+When I start trying to set foot into other people's business again. Pause, and ask: "Why are YOU doing this?" And I hope instead of answering, "because what other people blah, blah blah", I can truly tell what 'I' want and why 'I' want to do that. I hope the answer is about me.`
+            },
+            {
+                title: 'Upgrade.',
+                content: `There's a lot of things happened in the past month. They crushed me, they made me doubt myself so bad.
+
+I was financially and mentally stressed, and my friend somehow got all the things I need in that period of time: more shifts, more people comfort her, more support.
+
+And I instantly know, I was jealous of her. Not because I think I'm more entitled to be supported, or that she didn't deserve them. But I need that too, and no one seems to noticed.
+
+So I was even more stressed. On one hand, I know shouldn't think about my friend like that. On the other hand, I know that's how I felt, but I don't want to admit that. Because admitting means I really was lacking something.
+
+All that stress really crushed me.
+
+I was not confident as who I was at that time. "I can't even handle this. When I'm in my hometown and you said you want to go to new zealand and start a life by yourself?"
+
+I doubted that I'm stressed was because i'm not capable enough. Then I somehow tired myself, so I used my old ways of solving problems. Understand them.
+
+I did understand myself and my feelings better. But I did not feel better at all.
+
+After a car accident, I realized I was lucky that I still get to wake up the next day and I have a drop and a dream to chase. I'm so lucky.
+
+Then, things changed.
+
+I didn't instantly feel better, but I let myself go little by little. It's not that those things didn't matter, but I shouldn't keep on punishing myself for mistakes I've already learned from.
+
+Those expectations of hoping others to notice, but not showing them is cruel to them, and to myself too.
+
+Cause when reality showed difference, i got mad for life, didn't play? Along the script, they get hurt for me not accepting as they are.
+
+And life has no script. It's full of surprises.
+
+I'm not sure if this is life trying to teach me something, but I sure learned.
+
+"You can be vulnerable. You can have a break. You can stop in the middle of the road, but never give up living. Keep going. Going sadly going tiredly. But keep going"
+
+Experienced life, take life as it is, and don't hold on to it longer than you should.
+
+Remember, you should be the one who's most gentle with yourself.`
+            }
+        ];
+
+        // disastering 通關關鍵字
+        const disasteringKeywords = ['look better', 'match', 'skin tone', 'color test'];
+
+        // wanna know you 題庫（已修正 typo 並移除連結題，共 118 題；之後可直接在陣列尾端新增）
+        const wannaKnowYouQuestions = [
+            "What's your worst pickup line?",
+            "How do you like to receive love?",
+            "How do you express love?",
+            "What's the most embarrassing thing you ever did after getting drunk?",
+            "What's the craziest thing you've ever done?",
+            "What's your attachment style?",
+            "What's something bad you always do when you're in a relationship?",
+            "What's your retirement plan?",
+            "What's your dream life?",
+            "Hypothetically, you and I...",
+            "What are you most excited for in the future?",
+            "If I lose you in the supermarket, where should I look first?",
+            "What does a perfect day for you look like?",
+            "What's your idea of a perfect date?",
+            "What's your life motto?",
+            "What's something you can never compromise on?",
+            "What's your biggest fear?",
+            "What's the most romantic song, movie, or story you've heard?",
+            "What job would you have if you didn't have to consider anything?",
+            "What's your favorite question?",
+            "What's a weird thing you liked to do as a kid?",
+            "What would I need to know about you and your early life to have the context to understand who you are today?",
+            "Would you rather lose all your memories or not be able to make new ones?",
+            "If you could ask God or whatever power that might be a question, and you will get a direct answer, what would it be?",
+            "Introduce yourself to me without all these superficial markers that we use in daily life—how would you describe yourself to me?",
+            "What's your current nerdy obsession?",
+            "What's a question you wish you were asked more?",
+            "What's something you think you've been carrying alone for too long?",
+            "Share 3 fun facts about you.",
+            "What's something you wish you realized earlier?",
+            "What makes you feel most alive when you do it?",
+            "If you can only recommend one song to a person and that song will be their first impression of you, what song would it be?",
+            "Who do you least want to be?",
+            "What's your favorite time of day?",
+            "Describe your life with an object.",
+            "What is it like to date me?",
+            "Are you the kind of person who reads the introduction on the wall in a museum, or are you the one totally observing the painting?",
+            "Will you catch a bouquet at a wedding if that is a mandatory part of the wedding?",
+            "What's something you secretly hate?",
+            "What are you like when you're alone?",
+            "What lists do you keep?",
+            "How many beds have you slept in?",
+            "What's your favorite topic to talk about?",
+            "What is love to you and why?",
+            "Can you do your smallest smile?",
+            "Why do you think life brought us together?",
+            "If this were to be our last conversation ever, what would you never allow me to forget and why?",
+            "How many seagulls would you have to find in your room for you to think someone put them there on purpose?",
+            "If you put pancake batter in a waffle maker, is it a waffle or a pancake?",
+            "What's your zombie apocalypse plan?",
+            "What color is each weekday in your head?",
+            "Do you have an inner voice and is it yours?",
+            "If you could make anything edible, what would it be?",
+            "Pick 2 unrelated things that give the same energy.",
+            "What's a red flag that turns you on?",
+            "What's the quickest way someone can ruin your mood?",
+            "What's the weirdest flex you're genuinely proud of?",
+            "What's something that would immediately soften you up?",
+            "How do you write the letter E?",
+            "What is your favorite thing about yourself?",
+            "What makes you truly happy?",
+            "What is your favorite compliment to receive?",
+            "Would you rather know where, when, or how you're going to die?",
+            "When it comes to your love life, how important is your friends' and family's opinion?",
+            "Uno reverse! Your turn to ask me a question.",
+            "Do you have to be physically attracted to the person you're dating?",
+            "How's your family?",
+            "If you could go back and talk to your 10-year-old self, what would you say?",
+            "What's a movie that makes you cry every time?",
+            "If we all have something to learn in our lifetime, what do you think your lesson is?",
+            "If money isn't a factor, what would you be doing right now?",
+            "What is something you know is bad for you, but you'll absolutely do again?",
+            "When's the last time you acted unbothered when you were extremely bothered?",
+            "What is something you have a strong opinion on that you have no experience with?",
+            "What's a compliment that makes you paranoid instead of happy?",
+            "If you got arrested and went to jail right now, what would your friends think you did?",
+            "If we could switch bodies for a day, what's the first thing you'd do?",
+            "If you were a burglar, and you could only steal things from others that are slightly inconvenient to them, what would it be?",
+            "If someone is going to make a statue of you, how would you pose?",
+            "What's the coolest thing you learned from other people?",
+            "If you could choose, how and at what age do you want to die?",
+            "Who's the coolest person you know?",
+            "What's something magical about you?",
+            "If you're a doctor, would you cure a murderer?",
+            "When do you feel most lonely?",
+            "What would make you instantly want to leave a party?",
+            "What's something you shouldn't say, but really want to say right now?",
+            "To speak or to die?",
+            "What's your favorite question on my list so far?",
+            "What's your dream car?",
+            "What's your dream house?",
+            "What's something that instantly triggers nostalgia?",
+            "Never being able to have sex, or never being able to eat?",
+            "What are you still naive about?",
+            "What's something you've done multiple times but are still not good at?",
+            "When was the last time you genuinely laughed?",
+            "What does a perfect family look like to you?",
+            "Do you think couples should sit face to face or side to side?",
+            "How do you think a couple should split the rent?",
+            "What's your coolest trick?",
+            "What's something you really want to learn now and why?",
+            "What would be the perfect thing for you to go home to?",
+            "Think of a dumb business idea right now.",
+            "What's your favorite answer of mine so far?",
+            "What's your favorite quote?",
+            "What do people often get wrong about you when they first meet you?",
+            "What's your solution to uncertainty?",
+            "If you could invent a word in English, what would it be?",
+            "What's a film that you watched at home but wish you watched in the cinema?",
+            "When was the last time you felt nervous?",
+            "If you have a bookshelf, how would you organize your books?",
+            "Where are you going in life?",
+            "Do you think punishment equals compensation?",
+            "What do you think makes someone genuinely interesting?",
+            "Do you think you'd dare sprint with your eyes closed?",
+            "When's the first time you felt like you were living, not just alive?",
+            "What did your 10-year-old self imagine you'd be like at this age?",
+            "What's something you said you'd do but haven't, and why haven't you?"
+        ];
+
+        // 三本雜誌的內容資料
+        const magazineData = {
+            'overthinking': {
+                title: 'overthinking',
+                description: "Just some random thoughts actually, and don't you dare make fun of me, at least my friends think I'm cool"
+            },
+            'disastering': {
+                title: 'disastering',
+                question: "This is a very intimate part of my life, so I need to know you know me. Why do I always wear blue when my favorite color is pink?"
+            },
+            'wanna know you': {
+                title: 'wanna know you',
+                description: 'If you had met me in person, you would know that I have a list of weird questions. And I definitely have asked you to pick a number, now it is your turn, here is my list.'
+            }
+        };
+
+        function formatParagraphs(text) {
+            return text
+                .split(/\n\s*\n/)
+                .map(para => {
+                    const trimmed = para.trim();
+                    if (trimmed.startsWith('>')) {
+                        const quoteText = trimmed.replace(/^>\s*/, '').replace(/\n/g, '<br>');
+                        return `<blockquote class="ot-pull-quote">${quoteText}</blockquote>`;
+                    }
+                    return `<p>${trimmed.replace(/\n/g, '<br>')}</p>`;
+                })
+                .join('');
+        }
+
+        function openDeskItemDetail(event, itemKey) {
+            if (event) event.stopPropagation();
+            playInstant(clickSound);
+
+            const item = deskItemsData[itemKey];
+            if (!item) return;
+
+            deskItemDetailBox.scrollTop = 0;
+            deskItemImage.src = item.image;
+            deskItemImage.alt = item.title;
+            deskItemTitle.textContent = item.title;
+
+            if (itemKey === 'passport') {
+                const listHtml = item.places
+                    .map(place => `<li>- ${place.replace(/^-+\s*/, '')}</li>`)
+                    .join('');
+                deskItemBody.innerHTML = `
+                    <p>${item.intro}</p>
+                    <ul class="passport-list">${listHtml}</ul>
+                `;
+            } else {
+                deskItemBody.innerHTML = formatParagraphs(item.content);
+            }
+
+            deskZoomModal.style.display = 'none';
+            deskItemDetailModal.style.display = 'flex';
+        }
+
+        function backToDeskZoom(event) {
+            if (event) event.stopPropagation();
+            playInstant(clickSound);
+
+            deskItemDetailModal.style.display = 'none';
+            deskZoomModal.style.display = 'flex';
+        }
+
+        function renderDisasteringQuiz() {
+            magazineDetailBox.scrollTop = 0;
+            magazineTitle.textContent = 'disastering';
+            magazineBody.innerHTML = `
+                <p>${magazineData['disastering'].question}</p>
+                <form onsubmit="checkDisasterAnswer(event)">
+                    <input
+                        type="text"
+                        id="disasterAnswerInput"
+                        class="dis-quiz-input"
+                        placeholder="Type your answer..."
+                        required
+                        autofocus
+                    />
+                    <button type="submit" class="dis-submit-btn">submit</button>
+                </form>
+            `;
+            const inputEl = document.getElementById('disasterAnswerInput');
+            if (inputEl) {
+                setTimeout(() => inputEl.focus(), 10);
+            }
+        }
+
+        function checkDisasterAnswer(event) {
+            event.preventDefault();
+            playInstant(clickSound);
+            const inputEl = document.getElementById('disasterAnswerInput');
+            const userAnswer = (inputEl ? inputEl.value : '').toLowerCase();
+
+            const isCorrect = disasteringKeywords.some(keyword => userAnswer.includes(keyword.toLowerCase()));
+
+            if (isCorrect) {
+                renderMagazineIndex('disastering', disasteringChapters);
+            } else {
+                magazineDetailModal.style.display = 'none';
+                disasterWrongModal.style.display = 'flex';
+            }
+        }
+
+        function retryDisasterQuiz(event) {
+            if (event) event.stopPropagation();
+            playInstant(clickSound);
+            disasterWrongModal.style.display = 'none';
+            magazineDetailModal.style.display = 'flex';
+            renderDisasteringQuiz();
+        }
+
+        function renderMagazineIndex(magKey, chapters) {
+            magazineDetailBox.scrollTop = 0;
+            magazineTitle.textContent = magKey;
+            const listItemsHtml = chapters
+                .map((chapter, idx) => `
+                    <li class="ot-index-item" onclick="renderMagazineChapter(event, '${magKey}', ${idx})">
+                        ${chapter.title}
+                    </li>
+                `)
+                .join('');
+
+            magazineBody.innerHTML = `
+                <ul class="ot-index-list">
+                    ${listItemsHtml}
+                </ul>
+            `;
+        }
+
+        // 點擊目錄章節或下一章節：不播放音效
+        function renderMagazineChapter(event, magKey, chapterIndex) {
+            if (event) {
+                event.stopPropagation();
+            }
+            const chapters = magKey === 'disastering' ? disasteringChapters : overthinkingChapters;
+            const chapter = chapters[chapterIndex];
+            if (!chapter) return;
+
+            magazineDetailBox.scrollTop = 0;
+            magazineTitle.textContent = magKey;
+
+            const hasNext = chapterIndex < chapters.length - 1;
+            const actionButtonHtml = hasNext
+                ? `<button type="button" class="ot-next-chapter-btn" onclick="renderMagazineChapter(event, '${magKey}', ${chapterIndex + 1})">next chapter</button>`
+                : `<button type="button" class="ot-next-chapter-btn" onclick="renderMagazineIndex('${magKey}', ${magKey === 'disastering' ? 'disasteringChapters' : 'overthinkingChapters'})">back to index</button>`;
+
+            magazineBody.innerHTML = `
+                <h3 class="ot-chapter-heading">${chapter.title}</h3>
+                <div>${formatParagraphs(chapter.content)}</div>
+                <div class="ot-article-footer">
+                    ${actionButtonHtml}
+                </div>
+            `;
+        }
+
+        function renderOverthinkingIntro() {
+            magazineDetailBox.scrollTop = 0;
+            magazineTitle.textContent = 'overthinking';
+            magazineBody.innerHTML = `
+                <p>${magazineData['overthinking'].description}</p>
+                <button type="button" class="wky-next-btn" onclick="renderOverthinkingIndex(event)">next</button>
+            `;
+        }
+
+        function renderOverthinkingIndex(event) {
+            if (event) {
+                event.stopPropagation();
+                playInstant(clickSound);
+            }
+            renderMagazineIndex('overthinking', overthinkingChapters);
+        }
+
+        function renderWannaKnowYouIntro() {
+            magazineDetailBox.scrollTop = 0;
+            magazineTitle.textContent = 'wanna know you';
+            magazineBody.innerHTML = `
+                <p>${magazineData['wanna know you'].description}</p>
+                <button type="button" class="wky-next-btn" onclick="renderWannaKnowYouPicker(event)">next</button>
+            `;
+        }
+
+        function renderWannaKnowYouPicker(event) {
+            if (event) {
+                event.stopPropagation();
+                playInstant(clickSound);
+            }
+            magazineDetailBox.scrollTop = 0;
+            const total = wannaKnowYouQuestions.length;
+            magazineTitle.textContent = 'wanna know you';
+            magazineBody.innerHTML = `
+                <div class="wky-prompt">pick a number from 1-${total}</div>
+                <input
+                    type="number"
+                    id="wkyNumberInput"
+                    class="wky-number-input"
+                    min="1"
+                    max="${total}"
+                    placeholder="1 - ${total}"
+                    oninput="handleWannaKnowYouInput(this.value)"
+                    autofocus
+                />
+                <div id="wkyQuestionOutput" class="wky-question-display">
+                    <span class="wky-hint-text">Type a number and your question will appear right here.</span>
+                </div>
+            `;
+            const inputEl = document.getElementById('wkyNumberInput');
+            if (inputEl) {
+                setTimeout(() => inputEl.focus(), 10);
+            }
+        }
+
+        function handleWannaKnowYouInput(rawValue) {
+            const outputEl = document.getElementById('wkyQuestionOutput');
+            if (!outputEl) return;
+
+            const trimmed = rawValue.trim();
+            const total = wannaKnowYouQuestions.length;
+
+            if (trimmed === '') {
+                outputEl.innerHTML = `<span class="wky-hint-text">Type a number and your question will appear right here.</span>`;
+                return;
+            }
+
+            const num = Number(trimmed);
+            if (!Number.isInteger(num) || num < 1 || num > total) {
+                outputEl.innerHTML = `<span class="wky-hint-text">Please enter a number between 1 and ${total}.</span>`;
+                return;
+            }
+
+            outputEl.innerHTML = `<span class="wky-question-number">#${num}</span>${wannaKnowYouQuestions[num - 1]}`;
+        }
+
+        function resizeRoom() {
+            const currentWidth = wrapper.clientWidth;
+            const scale = currentWidth / 1920;
+            container.style.transform = `scale(${scale})`;
+        }
+        window.addEventListener('resize', resizeRoom);
+        window.addEventListener('DOMContentLoaded', resizeRoom);
+        resizeRoom();
+
+        function enterRoom() {
+            playInstant(doorSound);
+            setTimeout(() => {
+                landingPage.style.opacity = '0';
+                setTimeout(() => { landingPage.style.display = 'none'; }, 1000);
+            }, 400);
+        }
+
+        // 點擊書桌 About Me 熱區：立即播放 click 音效並 zoom in 顯示 desk-focus.png
+        function openAboutMe() {
+            playInstant(clickSound);
+            deskZoomModal.style.display = 'flex';
+        }
+
+        // 點擊書架 Blog 熱區：立即播放 click 音效並 zoom in 顯示三本雜誌
+        function openBlogZoom() {
+            playInstant(clickSound);
+            blogZoomModal.style.display = 'flex';
+        }
+
+        // 點擊其中一本雜誌：點擊當下立即播放 page-flip 音效並打開對應內容
+        function openMagazineDetail(event, magKey) {
+            if (event) event.stopPropagation();
+            playInstant(pageFlipSound);
+
+            if (magKey === 'overthinking') {
+                renderOverthinkingIntro();
+            } else if (magKey === 'disastering') {
+                renderDisasteringQuiz();
+            } else if (magKey === 'wanna know you') {
+                renderWannaKnowYouIntro();
+            }
+
+            blogZoomModal.style.display = 'none';
+            magazineDetailModal.style.display = 'flex';
+        }
+
+        // 單本雜誌或答錯視窗右上角按 X：播放 click 音效並退回三本雜誌 zoom-in 畫面
+        function backToBlogZoom(event) {
+            if (event) event.stopPropagation();
+            playInstant(clickSound);
+
+            magazineDetailModal.style.display = 'none';
+            disasterWrongModal.style.display = 'none';
+            blogZoomModal.style.display = 'flex';
+        }
+
+        // 點擊訪客簿：立即播放 click 音效並顯示封面
+        function openGuestbookCover() {
+            playInstant(clickSound);
+            coverModal.style.display = 'flex';
+        }
+
+        // 點擊封面：點擊當下立即播放 page-flip 翻頁音效並切換至打開的筆記本
+        function openNotebookOpen(event) {
+            if (event) event.stopPropagation();
+            playInstant(pageFlipSound);
+            
+            coverModal.style.display = 'none';
+            notebookModal.style.display = 'flex';
+        }
+
+        // 關閉所有彈窗並返回房間全景（每次點擊 X 都有 click 音效）
+        function closeAllModals(event) {
+            if (event) event.stopPropagation();
+            playInstant(clickSound);
+            coverModal.style.display = 'none';
+            notebookModal.style.display = 'none';
+            blogZoomModal.style.display = 'none';
+            magazineDetailModal.style.display = 'none';
+            disasterWrongModal.style.display = 'none';
+            deskZoomModal.style.display = 'none';
+            deskItemDetailModal.style.display = 'none';
+        }
+
+        function copyText(text) {
+            playInstant(clickSound);
+            navigator.clipboard.writeText(text).then(() => {
+                toast.style.opacity = '1';
+                setTimeout(() => { toast.style.opacity = '0'; }, 2000);
+            }).catch(err => {
+                console.error('copy failed', err);
+            });
+        }
+
+        // 透過 Formspree 送出留言至你的 Email
+        async function handleFormSubmit(event) {
+            event.preventDefault();
+            playInstant(clickSound);
+            const form = event.target;
+            const formData = new FormData(form);
+
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    body: formData,
+                    headers: { 'Accept': 'application/json' }
+                });
+
+                if (response.ok) {
+                    alert("Got it, will keep it in my heart.");
+                    form.reset();
+                    coverModal.style.display = 'none';
+                    notebookModal.style.display = 'none';
+                    blogZoomModal.style.display = 'none';
+                    magazineDetailModal.style.display = 'none';
+                    disasterWrongModal.style.display = 'none';
+                    deskZoomModal.style.display = 'none';
+                    deskItemDetailModal.style.display = 'none';
+                } else {
+                    alert("Something went wrong. Please try again.");
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert("Network error. Please try again.");
+            }
+        }
+    </script>
+</body>
+</html>
